@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
       VERSION_NAME: 1.0.${{ github.run_number }}
@@ -61,7 +61,14 @@ jobs:
           DM_VERSION_NAME: ${{ env.VERSION_NAME }}
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon --stacktrace assembleRelease
+          set -o pipefail
+          if ! ./gradlew --no-daemon assembleRelease 2>&1 | tee "$RUNNER_TEMP/gradle.log"; then
+            # Surface the compiler / Gradle errors as an annotation (readable without downloading logs)
+            grep -E -A4 "error:|^e: |What went wrong|ERROR:|Execution failed|Could not|Exception:" "$RUNNER_TEMP/gradle.log" | head -80 > "$RUNNER_TEMP/err.txt" || true
+            msg=$(sed -e 's/%/%25/g' -e 's/\r//g' "$RUNNER_TEMP/err.txt" | awk 'BEGIN{ORS="%0A"}{print}')
+            echo "::error title=Gradle build failed::${msg}"
+            exit 1
+          fi
 
       - name: Name the APK
         run: cp android/app/build/outputs/apk/release/app-release.apk "dribble-mind-${VERSION_NAME}.apk"
