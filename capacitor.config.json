@@ -1,0 +1,14 @@
+{
+  "appId": "com.dribblemind.app",
+  "appName": "Dribble Mind",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#000000"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_dm",
+      "iconColor": "#C9CED6"
+    }
+  }
+}

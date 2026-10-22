@@ -1,0 +1,81 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      VERSION_NAME: 1.0.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Restore the signing key from secrets
+        env:
+          DM_KEYSTORE_BASE64: ${{ secrets.DM_KEYSTORE_BASE64 }}
+          DM_KEYSTORE_PASSWORD: ${{ secrets.DM_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$DM_KEYSTORE_BASE64" ] || [ -z "$DM_KEYSTORE_PASSWORD" ]; then
+            echo "::error title=Signing secrets missing::Add the repository secrets DM_KEYSTORE_BASE64 and DM_KEYSTORE_PASSWORD (Settings → Secrets and variables → Actions), then re-run this workflow."
+            exit 1
+          fi
+          echo "$DM_KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/dribblemind-release.p12"
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Build the web app
+        run: python3 tools/build_web.py
+
+      - name: Copy web app into Android
+        run: npx cap sync android
+
+      - name: Build signed APK
+        working-directory: android
+        env:
+          DM_KEYSTORE: ${{ runner.temp }}/dribblemind-release.p12
+          DM_KEYSTORE_PASSWORD: ${{ secrets.DM_KEYSTORE_PASSWORD }}
+          DM_VERSION_CODE: ${{ github.run_number }}
+          DM_VERSION_NAME: ${{ env.VERSION_NAME }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace assembleRelease
+
+      - name: Name the APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk "dribble-mind-${VERSION_NAME}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dribble-mind-${{ env.VERSION_NAME }}
+          path: dribble-mind-*.apk
+          retention-days: 30
+
+      - name: Publish a release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION_NAME }}
+          name: Dribble Mind ${{ env.VERSION_NAME }}
+          body: Install the APK on your Android phone. Built from ${{ github.sha }}.
+          files: dribble-mind-*.apk

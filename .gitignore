@@ -1,0 +1,12 @@
+node_modules/
+www/
+dist/
+*.log
+.DS_Store
+tools/icon-preview.png
+
+# signing keys never go into git
+*.p12
+*.jks
+*.keystore
+android/keystore/

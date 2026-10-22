@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Dribble Mind</string>
+    <string name="title_activity_main">Dribble Mind</string>
+    <string name="package_name">com.dribblemind.app</string>
+    <string name="custom_url_scheme">com.dribblemind.app</string>
+</resources>
