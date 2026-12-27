@@ -1,3 +1,5 @@
+[How a drill works](PORTFOLIO.md)
+
 # Dribble Mind for Android
 
 Basketball brain training: timed thinking drills you answer by voice while you dribble.
